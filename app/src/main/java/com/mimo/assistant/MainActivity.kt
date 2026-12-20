@@ -1,0 +1,18 @@
+package com.mimo.assistant
+
+import android.app.Activity
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.content.Intent
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.view.Gravity
+import android.graphics.Color
+import java.util.Locale
+
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
+
+private lateinit var speech: TextToSpeech private lateinit var status: TextView private lateinit var listenButton: Button override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState) speech = TextToSpeech(this, this) val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL gravity = Gravity.CENTER setPadding(30, 30, 30, 30) setBackgroundColor(Color.rgb(20, 22, 35)) } val title = TextView(this).apply { text = "MIMO" textSize = 38f setTextColor(Color.WHITE) gravity = Gravity.CENTER } status = TextView(this).apply { text = "سلام! من میمو هستم." textSize = 20f setTextColor(Color.WHITE) gravity = Gravity.CENTER } listenButton = Button(this).apply { text = "🎤 صحبت با Mimo" textSize = 18f setOnClickListener { startListening() } } layout.addView(title) layout.addView(status) layout.addView(listenButton) setContentView(layout) } private fun startListening() { if (!SpeechRecognizer.isRecognitionAvailable(this)) { status.text = "تشخیص صدا در این دستگاه در دسترس نیست." return } val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM) putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR") putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR") putExtra(RecognizerIntent.EXTRA_PROMPT, "با میمو صحبت کن") } try { startActivityForResult(intent, 100) status.text = "دارم گوش می‌دم..." } catch (e: Exception) { status.text = "تشخیص صدا اجرا نشد." } } override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data) if (requestCode == 100 && resultCode == RESULT_OK) { val results = data?.getStringArrayListExtra( RecognizerIntent.EXTRA_RESULTS) val heard = results?.firstOrNull() ?: return status.text = heard respond(heard) } } private fun respond(text: String) { val answer = when { text.contains("سلام") || text.lowercase().contains("hello") -> "سلام! خوش اومدی. چطور می‌تونم کمکت کنم؟" text.contains("اسمت") || text.lowercase().contains("your name") -> "اسم من میمو است." text.contains("خوبی") || text.lowercase().contains("how are you") -> "ممنون! من آماده کمک هستم." else -> "متوجه شدم. هنوز دارم یاد می‌گیرم. بعداً قابلیت‌های بیشتری اضافه می‌کنیم." } status.text = answer val language = if (text.any { it in 'آ'..'ی' }) { Locale("fa", "IR") } else { Locale.US } speech.language = language speech.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "mimo_reply") } override fun onInit(statusCode: Int) { if (statusCode == TextToSpeech.SUCCESS) { speech.language = Locale("fa", "IR") 
